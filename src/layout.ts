@@ -109,13 +109,13 @@ function renderElement(
   const border = borderKey ? BORDER_MAP[borderKey] : null;
   const indent = border ? 2 : 0;
 
-  //const childBgColor = attrs["bg-color"];
-  //const parentBgColor = parentAttrs["bg-color"];
-
   attrs["bg-color"] ||= parentAttrs["bg-color"];
   attrs["font-color"] ||= parentAttrs["font-color"];
 
-  const block = renderML(elem.children, maxWidth - indent, attrs);
+  const padding = 2;
+  const minWidth = 1 + (border ? padding : 0)
+
+  const block = renderML(elem.children, Math.max(minWidth, maxWidth - indent), attrs);
   let content = block.content.map((line) => padLine(line, block.width, attrs));
 
   if (border && !isCursor) {
@@ -143,24 +143,9 @@ function renderElement(
       south,
     );
 
-    const padding = 2;
     block.width += padding;
     block.height += padding;
   }
-
-  //if (childBgColor !== parentBgColor && childBgColor != null) {
-  //const bgColor = esc(setBgColor(childBgColor));
-  //const bgReset = parentBgColor
-  //? esc(setBgColor(parentBgColor))
-  //: esc(RESET_BG_COLOR);
-
-  //content.forEach((line) => {
-  //const sol = line[0];
-  //const eol = line[line.length - 1];
-  //sol.char = bgColor + sol.char;
-  //eol.char = eol.char + bgReset;
-  //});
-  //}
 
   block.content = content;
 

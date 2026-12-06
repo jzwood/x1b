@@ -1,0 +1,26 @@
+if I migration to roc I'll need to make my own platform.
+
+API
+
+memory:
+- malloc
+- free
+
+IO:
+- fs
+  - read
+  - write
+- process
+  - stdin
+    - set raw mode
+    - write
+    - read
+  - stdout
+    - write
+    - read
+  - stderr
+    - write -- may be good way to pass child errors from x1b parent process
+    - read
+  - exit
+- get screen size (if I need to I can use escape code for this)
+- spawn process
