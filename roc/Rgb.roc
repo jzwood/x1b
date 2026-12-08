@@ -15,8 +15,18 @@ repeat = |p, n| if (n <= 0) Parser.const([]) else Parser.map2(p, repeat(p, n - 1
 
 from_hex : Parser(Parser.Utf8.Bytes, List(U8), _)
 from_hex =
-	Parser.Utf8.codeunit_satisfies(is_hex)
-		|> repeat(6)
+	Parser.Utf8.codeunit('#')
+		.and_then(
+			|_|
+				Parser.Utf8.codeunit_satisfies(is_hex)
+					|> repeat(6),
+		)
+
+from_hex2 : Parser(Parser.Utf8.Bytes, List(U8), _)
+from_hex2 =
+	Parser.const(|value| value)
+		.skip(Parser.Utf8.codeunit('#'))
+		.keep(Parser.Utf8.codeunit_satisfies(is_hex) |> repeat(6))
 
 # export function hexToRGB(hex: string): null | RGB {
 # const is3digit = hex.replace("#", "").length === 3;
