@@ -10,26 +10,29 @@ hex_to_rgb = |str_hex| {
 	chrs = match hex.count_utf8_bytes() {
 		3 => Ok(bytes.map(|chr| [chr, chr]))
 		6 => Ok(bytes.chunks_of(2))
-		_ => Err("malformed")
+		_ => Err("wrong length")
 	} ? |err| err
 
-	rgb = chrs.map_try(|cs| U8.from_str("0x".concat(Str.from_utf8_lossy(cs)))) ? |_| "malformed"
+	rgb = chrs.map_try(|cs| U8.from_str("0x".concat(Str.from_utf8_lossy(cs)))) ? |_| "not hex chars"
 
 	match rgb {
 		[r, g, b] => Ok(Rgb.{ r, g, b })
-		_ => Err("malformed")
+		_ => Err("unreachable code")
 	}
 }
 
-# export function hexToRGB(hex: string): null | RGB {
-# const is3digit = hex.replace("#", "").length === 3;
-# const rgb = hex
-# .replace("#", "")
-# .split("")
-# .map((c) => (is3digit ? c + c : c))
-# .join("")
-# .match(/.{1,2}/g)
-# ?.map((rgb) => parseInt(rgb, 16));
+check = |received, expected| {
+	equal = received == expected
 
-# return isRGB(rgb) ? rgb : null;
-# }
+	if !equal {
+		dbg { expected, received }
+	}
+
+	equal
+}
+
+expect hex_to_rgb("#fffeee") == Ok({ b: 238, g: 254, r: 255 })
+expect hex_to_rgb("#fff") == Ok({ b: 255, g: 255, r: 255 })
+expect hex_to_rgb("fff") == Ok({ b: 255, g: 255, r: 255 })
+expect hex_to_rgb("#Ab4") == Ok({ b: 68, g: 187, r: 170 })
+expect hex_to_rgb("Ab4") == Ok({ b: 68, g: 187, r: 170 })

@@ -62,6 +62,7 @@ export function freeze<T extends object>(obj: T): Readonly<T> {
   return Object.freeze(obj);
 }
 
+
 export function clone<T extends object>(obj: T): T {
   return structuredClone(obj);
 }
@@ -72,6 +73,7 @@ function isRGB(value: unknown): value is RGB {
     !value.some(Number.isNaN);
 }
 
+// ROC: NA
 export function eqRGB(rgb1: RGB | null, rgb2: RGB | null): boolean {
   if (rgb1 == null && rgb2 == null) return true;
 
@@ -91,6 +93,7 @@ export function eqRGB(rgb1: RGB | null, rgb2: RGB | null): boolean {
 //return true
 //}
 
+// ROC: DONE
 export function hexToRGB(hex: string): null | RGB {
   const is3digit = hex.replace("#", "").length === 3;
   const rgb = hex
