@@ -1,14 +1,9 @@
 import parser.Parser
+import Utils
 
 ParserExtra :: [].{
-	is_between : a, a, a -> Bool where [a.is_lte : a, a -> Bool]
-	is_between = |a, b, c| a.is_lte(b) and b.is_lte(c)
-
-	is_whitespace : U8 -> Bool
-	is_whitespace = |chr| chr == ' ' or chr == '\t' or chr == '\n'
-
 	whitespace : Parser(Parser.Utf8.Bytes, U8, _)
-	whitespace = Parser.Utf8.codeunit_satisfies(is_whitespace)
+	whitespace = Parser.Utf8.codeunit_satisfies(Utils.is_whitespace)
 
 	some_whitespace : Parser(Parser.Utf8.Bytes, List(U8), _)
 	some_whitespace = Parser.one_or_more(whitespace)
@@ -24,9 +19,4 @@ ParserExtra :: [].{
 
 	word_by : (U8 -> Bool) -> Parser(List(U8), Str, _)
 	word_by = |predicate| Parser.one_or_more(Parser.Utf8.codeunit_satisfies(predicate)).map(Str.from_utf8_lossy)
-	# export function wordBy(
-	# predicate: (grapheme: P.Grapheme) => boolean,
-	# ): Parser<string> {
-	# return P.map(P.oneOrMore(P.satisfy(predicate)), join);
-	# }
 }

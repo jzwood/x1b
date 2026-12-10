@@ -11,12 +11,14 @@ Tree : List(Node)
 
 Node := [Text(Str), Element]
 
-attr_key = Parser.const(|_| "cats")
+attr_key : Parser(Parser.Utf8.Bytes, Str, _)
+attr_key = ParserExtra.word_by(|c| ParserExtra.is_between('a', c, 'z') or ParserExtra.is_between('A', c, 'Z') or c == '-')
 
-attr_value = Parser.const(|_| "dogs")
+attr_value : Parser(Parser.Utf8.Bytes, Str, _)
+attr_value = ParserExtra.word_by(|c| ParserExtra.is_between('a', c, 'z') or ParserExtra.is_between('0', c, '9') or c == '-' or c == '#')
 
-parse_attr : Parser(input, (Str, Str), p)
-parse_attr = Parser.const(|key, value| (key, value))
+parse_attr : Parser(Parser.Utf8.Bytes, (Str, Str), _)
+parse_attr = Parser.const(|key| | value| (key, value))
 	.skip(ParserExtra.some_whitespace)
 	.keep(attr_key)
 	.skip(Parser.Utf8.codeunit('='))
