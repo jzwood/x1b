@@ -5,8 +5,8 @@ Utils :: [].{
 	is_whitespace : U8 -> Bool
 	is_whitespace = |chr| chr == ' ' or chr == '\t' or chr == '\n'
 
-	utf8_hex_to_dec : U8 -> Try(U8, Str)
-	utf8_hex_to_dec = |c| if is_between('0', c, '9') {
+	utf8_hex_to_u8_hex : U8 -> Try(U8, Str)
+	utf8_hex_to_u8_hex = |c| if is_between('0', c, '9') {
 		Ok(c - '0')
 	} else if is_between('a', c, 'f') {
 		Ok(c - 'a' + 10)
@@ -18,6 +18,6 @@ Utils :: [].{
 
 	# xs is list of base 10 representations of each hex column.
 	# base columns are normal order, so columns right to left are: ones, 16s, 256s, ...
-	u8_hex_to_dec : List(U8) -> U64
-	u8_hex_to_dec = |digits| digits.rev().fold_with_index(0.U64, |acc, x, index| acc + (x.to_u64() * (16.U64).pow(index)))
+	u8_hex_to_u8_dec : List(U8) -> U64
+	u8_hex_to_u8_dec = |digits| digits.rev().fold_with_index(0.U64, |acc, x, index| acc + (x.to_u64() * (16.U64).pow(index)))
 }

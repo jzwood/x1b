@@ -18,29 +18,27 @@ hex_char : Parser(Parser.Utf8.Bytes, U8, _)
 hex_char = Parser.Utf8.codeunit_satisfies(is_hex)
 
 expect hex_char.parse_str("F") == Ok(70)
-
 expect hex_char.parse_str("2") == Ok(50)
 expect hex_char.parse_str("3") == Ok(51)
 expect hex_char.parse_str("K").is_err()
 
-from_hex : Parser(Parser.Utf8.Bytes, Try(RgbAlt, _), _)
+from_hex : Parser(Parser.Utf8.Bytes, RgbAlt, _)
 from_hex =
 	Parser.const(
-		|value| match value.rev().map_try(Utils.utf8_hex_to_dec) {
+		|value| match value.rev().map_try(Utils.utf8_hex_to_u8_hex) {
 			Ok([r, g, b]) => Ok(to_rgb(r, r, g, g, b, b))
 			Ok([r1, r2, g1, g2, b1, b2]) => Ok(to_rgb(r1, r2, g1, g2, b1, b2))
-			_ => Err("bad")
+			_ => Err(UnexpectedInput)
 		},
 	)
 		.skip(Parser.maybe(Parser.Utf8.codeunit('#')))
 		.keep(ParserExtra.repeat(hex_char, 6).alt(ParserExtra.repeat(hex_char, 3)))
+		.flatten()
 
 to_rgb : U8, U8, U8, U8, U8, U8 -> RgbAlt
 to_rgb = |r1, r2, g1, g2, b1, b2| {
-	r = Utils.u8_hex_to_dec([r1, r2]).to_u8_wrap()
-	g = Utils.u8_hex_to_dec([g1, g2]).to_u8_wrap()
-	b = Utils.u8_hex_to_dec([b1, b2]).to_u8_wrap()
-	RgbAlt.{ r, g, b }
+	to_color = |o1, o16| Utils.u8_hex_to_u8_dec([o1, o16]).to_u8_wrap()
+	RgbAlt.{ r: to_color(r1, r2), g: to_color(g1, g2), b: to_color(b1, b2) }
 }
 
 # expect from_hex.parse_str("#ABC") == Ok([65, 65, 66, 66, 67, 67])
