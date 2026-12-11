@@ -2,6 +2,7 @@ import TagName
 import Rgb
 import ParserExtra
 import parser.Parser
+import Utils
 
 Attr := { id : Str, border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Rgb], bg_color : [Unset, Rgb], font_color : [Unset, Rgb] }
 
@@ -11,14 +12,20 @@ Tree : List(Node)
 
 Node := [Text(Str), Element]
 
+is_utf8_abc : U8 -> Bool
+is_utf8_abc = |c| Utils.is_between('a', c, 'z') or Utils.is_between('A', c, 'Z')
+
+is_utf8_digit : U8 -> Bool
+is_utf8_digit = |c| Utils.is_between('0', c, '9')
+
 attr_key : Parser(Parser.Utf8.Bytes, Str, _)
-attr_key = ParserExtra.word_by(|c| ParserExtra.is_between('a', c, 'z') or ParserExtra.is_between('A', c, 'Z') or c == '-')
+attr_key = ParserExtra.word_by(|c| is_utf8_abc(c) or c == '-')
 
 attr_value : Parser(Parser.Utf8.Bytes, Str, _)
-attr_value = ParserExtra.word_by(|c| ParserExtra.is_between('a', c, 'z') or ParserExtra.is_between('0', c, '9') or c == '-' or c == '#')
+attr_value = ParserExtra.word_by(|c| is_utf8_abc(c) or is_utf8_digit(c) or c == '-' or c == '#')
 
 parse_attr : Parser(Parser.Utf8.Bytes, (Str, Str), _)
-parse_attr = Parser.const(|key| | value| (key, value))
+parse_attr = Parser.const(|key| |value| (key, value))
 	.skip(ParserExtra.some_whitespace)
 	.keep(attr_key)
 	.skip(Parser.Utf8.codeunit('='))
