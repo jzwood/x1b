@@ -2,6 +2,12 @@ import parser.Parser
 import Utils
 
 ParserExtra :: [].{
+	is_utf8_alpha : U8 -> Bool
+	is_utf8_alpha = |c| Utils.is_between('a', c, 'z') or Utils.is_between('A', c, 'Z')
+
+	is_utf8_digit : U8 -> Bool
+	is_utf8_digit = |c| Utils.is_between('0', c, '9')
+
 	whitespace : Parser(Parser.Utf8.Bytes, U8, _)
 	whitespace = Parser.Utf8.codeunit_satisfies(Utils.is_whitespace)
 

@@ -1,10 +1,9 @@
 import TagName
+import Attr
 import Rgb
 import ParserExtra
 import parser.Parser
 import Utils
-
-Attr := { id : Str, border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Rgb], bg_color : [Unset, Rgb], font_color : [Unset, Rgb] }
 
 Element := { tag : TagName, attrs : Attr, children : Tree }
 
@@ -12,38 +11,41 @@ Tree : List(Node)
 
 Node := [Text(Str), Element]
 
-is_utf8_abc : U8 -> Bool
-is_utf8_abc = |c| Utils.is_between('a', c, 'z') or Utils.is_between('A', c, 'Z')
+is_utf8_alpha : U8 -> Bool
+is_utf8_alpha = |c| Utils.is_between('a', c, 'z') or Utils.is_between('A', c, 'Z')
 
 is_utf8_digit : U8 -> Bool
 is_utf8_digit = |c| Utils.is_between('0', c, '9')
 
-attr_key : Parser(Parser.Utf8.Bytes, Str, _)
-attr_key = ParserExtra.word_by(|c| is_utf8_abc(c) or c == '-')
+parse_open : Parser(Parser.Utf8.Bytes, Attr, _)
+parse_open = Parser.const(|attrs| )
+	.skip(Parser.Utf8.codeunit('<'))
+	.skip(parse_tag(tag))
+	.keep(
+		Parser.many(
+			Parser.const(|x| x)
+				.skip(ParserExtra.some_whitespace)
+				.keep(parse_attr),
+		)
+	)
+	.skip(Parser.Utf8.codeunit('>'))
 
-attr_value : Parser(Parser.Utf8.Bytes, Str, _)
-attr_value = ParserExtra.word_by(|c| is_utf8_abc(c) or is_utf8_digit(c) or c == '-' or c == '#')
+parse_close : TagName -> Parser(Parser.Utf8.Bytes, TagName, _)
+parse_close = |tag| parse_tag(tag).between(Parser.Utf8.string("</"), Parser.Utf8.codeunit('>'))
 
-parse_attr : Parser(Parser.Utf8.Bytes, (Str, Str), _)
-parse_attr = Parser.const(|key| |value| (key, value))
-	.skip(ParserExtra.some_whitespace)
-	.keep(attr_key)
-	.skip(Parser.Utf8.codeunit('='))
-	.skip(Parser.Utf8.codeunit('"'))
-	.keep(attr_value)
-	.skip(Parser.Utf8.codeunit('"'))
+parse_elem : TagName -> Parser(Parser.Utf8.Bytes, Element, _)
+parse_elem = |tag| Parser.lazy(
+	|_| {
+		Parser.const(|elem| |tree| )
+		.keep(parse_open)
+		.keep(parse_tree)
+		.skip(parse_close)
+	},
+)
 
-# const parseAttrKey: Parser<string> = wordBy((grapheme) =>
-# (/^[a-z-]$/).test(grapheme)
-# );
-# const parseAttrValue: Parser<string> = wordBy((grapheme) =>
-# (/^[a-z0-9#-]$/).test(grapheme)
-# );
-# const parseAttribute: Parser<[string, string]> = map2(
-# right(someWhitespace, parseAttrKey),
-# wrap('="', parseAttrValue, '"'),
-# (key, value) => [key, value],
-# );
+# TODO
+parse_tree : Parser(Parser.Utf8.Bytes, Tree, _)
+parse_tree = Parser.const([])
 
 # function parseCustomElem(tag: TagName): Parser<Element> {
 # return lazy(() => {

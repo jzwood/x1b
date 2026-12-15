@@ -41,6 +41,7 @@ export function sumBy<T>(arr: T[], fn: (x: T) => number): number {
 //return chunkEvery(tail, count, [...acc, head])
 //}
 
+
 export function chunkEvery(
   str: string,
   count: number,
@@ -52,6 +53,7 @@ export function chunkEvery(
   return chunkEvery(tail, count, [...acc, head]);
 }
 
+// ROC: NA
 export function endJoin<A>(left: A, middle: A[], right: A): A[] {
   middle.unshift(left);
   middle.push(right);
