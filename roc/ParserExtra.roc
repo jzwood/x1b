@@ -25,4 +25,17 @@ ParserExtra :: [].{
 
 	word_by : (U8 -> Bool) -> Parser(List(U8), Str, _)
 	word_by = |predicate| Parser.one_or_more(Parser.Utf8.codeunit_satisfies(predicate)).map(Str.from_utf8_lossy)
+
+	trim : Parser(Parser.Utf8.Bytes, a, _) -> Parser(Parser.Utf8.Bytes, a, _)
+	trim = |p| p.between(any_whitespace, any_whitespace)
+
+	trim_start : Parser(Parser.Utf8.Bytes, a, _) -> Parser(Parser.Utf8.Bytes, a, _)
+	trim_start = |p| Parser.const(|x| x)
+		.skip(any_whitespace)
+		.keep(p)
+
+	trim_end : Parser(Parser.Utf8.Bytes, a, _) -> Parser(Parser.Utf8.Bytes, a, _)
+	trim_end = |p| Parser.const(|x| x)
+		.keep(p)
+		.skip(any_whitespace)
 }

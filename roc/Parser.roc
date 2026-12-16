@@ -17,29 +17,24 @@ is_utf8_alpha = |c| Utils.is_between('a', c, 'z') or Utils.is_between('A', c, 'Z
 is_utf8_digit : U8 -> Bool
 is_utf8_digit = |c| Utils.is_between('0', c, '9')
 
-parse_open : Parser(Parser.Utf8.Bytes, Attr, _)
-parse_open = Parser.const(|attrs| )
+parse_open : TagName -> Parser(Parser.Utf8.Bytes, Attr, _)
+parse_open = |tag| Parser.const(|attrs| attrs)
 	.skip(Parser.Utf8.codeunit('<'))
-	.skip(parse_tag(tag))
-	.keep(
-		Parser.many(
-			Parser.const(|x| x)
-				.skip(ParserExtra.some_whitespace)
-				.keep(parse_attr),
-		)
-	)
+	.skip(ParserExtra.any_whitespace)
+	.skip(TagName.parse(tag))
+	.keep(Attr.parse)
 	.skip(Parser.Utf8.codeunit('>'))
 
 parse_close : TagName -> Parser(Parser.Utf8.Bytes, TagName, _)
-parse_close = |tag| parse_tag(tag).between(Parser.Utf8.string("</"), Parser.Utf8.codeunit('>'))
+parse_close = |tag| ParserExtra.trim(TagName.parse(tag)).between(Parser.Utf8.string("</"), Parser.Utf8.codeunit('>'))
 
 parse_elem : TagName -> Parser(Parser.Utf8.Bytes, Element, _)
 parse_elem = |tag| Parser.lazy(
 	|_| {
-		Parser.const(|elem| |tree| )
-		.keep(parse_open)
-		.keep(parse_tree)
-		.skip(parse_close)
+		Parser.const(|attrs| |tree| Element.{ tag, attrs, children: tree })
+			.keep(parse_open(tag))
+			.keep(parse_tree)
+			.skip(parse_close(tag))
 	},
 )
 
