@@ -1,5 +1,6 @@
 import parser.Parser
 import ParserExtra
+import Utils
 
 Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Rgb], bg_color : [Unset, Rgb], font_color : [Unset, Rgb] }.{
 
@@ -31,7 +32,7 @@ Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, T
 						"double" => Double
 						"shaded" => Shaded
 						"transparent" => Transparent
-						str => Char(str)
+						str => Utils.uncons(str).map_ok(|c| Char(c)).ok_or(Unset)
 					},
 				}
 				_ => record
