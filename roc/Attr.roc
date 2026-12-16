@@ -1,8 +1,9 @@
 import parser.Parser
 import ParserExtra
 import Utils
+import Rgb
 
-Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Rgb], bg_color : [Unset, Rgb], font_color : [Unset, Rgb] }.{
+Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Color(Rgb)], bg_color : [Unset, Color(Rgb)], font_color : [Unset, Color(Rgb)] }.{
 
 	unset = {
 		id: Unset,
@@ -19,27 +20,26 @@ Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, T
 		Parser.const(|key_val| key_val)
 			.skip(ParserExtra.some_whitespace)
 			.keep(parse_key_val),
-	).map(
-		|key_vals| key_vals.fold(
-			unset,
-			|record, key_val| match key_val {
-				("id", val) => { ..record, id: Id(val) }
-				("border", val) => {
-					..record,
-					border: match val {
-						"thin" => Thin
-						"solid" => Solid
-						"double" => Double
-						"shaded" => Shaded
-						"transparent" => Transparent
-						str => Utils.uncons(str).map_ok(|c| Char(c)).ok_or(Unset)
-					},
-				}
-				_ => record
-			},
-		),
-	)
+	).map(|key_vals| key_vals.fold(unset, add_key_val))
+}
 
+add_key_val : Attr, (Str, Str) -> Attr
+add_key_val = |attr, key_val| match key_val {
+	("id", val) => { ..attr, id: Id(val) }
+	("border", val) => {
+		..attr,
+		border: match val {
+			"thin" => Thin
+			"solid" => Solid
+			"double" => Double
+			"shaded" => Shaded
+			"transparent" => Transparent
+			str => Utils.first_grapheme(str).map_ok(|c| Char(c)).ok_or(Unset)
+		},
+	}
+	#("flow", val) => {..attr, flow: }
+	("bg-color", val) => {..attr, bg_color: Rgb.from_hex.parse_str(val).map_ok(|rgb| Color(rgb)).ok_or(Unset)}
+	_ => attr
 }
 
 parse_key : Parser(Parser.Utf8.Bytes, Str, _)

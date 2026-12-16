@@ -1,38 +1,42 @@
+import parser.Parser
+import ParserExtra
+import Utils
+
 Rgb := { r : U8, g : U8, b : U8 }.{
 	is_eq : _
+	from_hex : Parser(Parser.Utf8.Bytes, Rgb, _)
+	from_hex =
+		Parser.const(
+			|value| match value.rev().map_try(Utils.utf8_hex_to_u8_hex) {
+				Ok([r, g, b]) => Ok(to_rgb(r, r, g, g, b, b))
+				Ok([r1, r2, g1, g2, b1, b2]) => Ok(to_rgb(r1, r2, g1, g2, b1, b2))
+				_ => Err(UnexpectedInput)
+			},
+		)
+			.skip(Parser.maybe(Parser.Utf8.codeunit('#')))
+			.keep(ParserExtra.repeat(hex_char, 6).alt(ParserExtra.repeat(hex_char, 3)))
+			.flatten()
+
 }
 
-hex_to_rgb : Str -> Try(Rgb, Str)
-hex_to_rgb = |str_hex| {
-	hex = str_hex.drop_prefix("#")
-	bytes = hex.to_utf8()
-	chrs : List(List(U8))
-	chrs = match hex.count_utf8_bytes() {
-		3 => Ok(bytes.map(|chr| [chr, chr]))
-		6 => Ok(bytes.chunks_of(2))
-		_ => Err("wrong length")
-	} ? |err| err
+is_hex : U8 -> Bool
+is_hex = |codepoint| Utils.is_between('0', codepoint, '9') or Utils.is_between('A', codepoint, 'F') or Utils.is_between('a', codepoint, 'f')
 
-	rgb = chrs.map_try(|cs| U8.from_str("0x".concat(Str.from_utf8_lossy(cs)))) ? |_| "not hex chars"
+expect is_hex('A') == True
+expect is_hex('4') == True
+expect is_hex('f') == True
+expect is_hex('g') == False
 
-	match rgb {
-		[r, g, b] => Ok(Rgb.{ r, g, b })
-		_ => Err("unreachable code")
-	}
+hex_char : Parser(Parser.Utf8.Bytes, U8, _)
+hex_char = Parser.Utf8.codeunit_satisfies(is_hex)
+
+expect hex_char.parse_str("F") == Ok(70)
+expect hex_char.parse_str("2") == Ok(50)
+expect hex_char.parse_str("3") == Ok(51)
+expect hex_char.parse_str("K").is_err()
+
+to_rgb : U8, U8, U8, U8, U8, U8 -> Rgb
+to_rgb = |r1, r2, g1, g2, b1, b2| {
+	to_color = |o1, o16| Utils.u8_hex_to_u8_dec([o1, o16]).to_u8_wrap()
+	Rgb.{ r: to_color(r1, r2), g: to_color(g1, g2), b: to_color(b1, b2) }
 }
-
-check = |received, expected| {
-	equal = received == expected
-
-	if !equal {
-		dbg { expected, received }
-	}
-
-	equal
-}
-
-expect hex_to_rgb("#fffeee") == Ok({ b: 238, g: 254, r: 255 })
-expect hex_to_rgb("#fff") == Ok({ b: 255, g: 255, r: 255 })
-expect hex_to_rgb("fff") == Ok({ b: 255, g: 255, r: 255 })
-expect hex_to_rgb("#Ab4") == Ok({ b: 68, g: 187, r: 170 })
-expect hex_to_rgb("Ab4") == Ok({ b: 68, g: 187, r: 170 })
