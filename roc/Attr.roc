@@ -3,25 +3,14 @@ import ParserExtra
 import Utils
 import Rgb
 
-Attr := { id : [Unset, Id(Str)], border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)], flow : [Unset, Wrap, Column], popup : Bool, border_color : [Unset, Color(Rgb)], bg_color : [Unset, Color(Rgb)], font_color : [Unset, Color(Rgb)] }.{
+Attr := { id : [Unset, Id(Str)] ?? Unset, border : [Unset, Thin, Solid, Double, Shaded, Transparent, Char(Str)] ?? Unset, flow : [Unset, Wrap, Column] ?? Unset, popup : Bool ?? False, border_color : [Unset, Color(Rgb)] ?? Unset, bg_color : [Unset, Color(Rgb)] ?? Unset, font_color : [Unset, Color(Rgb)] ?? Unset }.{
 
 	parse : Parser(Parser.Utf8.Bytes, Attr, _)
 	parse = Parser.many(
 		Parser.const(|key_val| key_val)
 			.skip(ParserExtra.some_whitespace)
 			.keep(parse_key_val),
-	).map(|key_vals| key_vals.fold(unset, add_key_val))
-}
-
-unset : Attr
-unset = {
-	id: Unset,
-	border: Unset,
-	flow: Unset,
-	popup: False,
-	border_color: Unset,
-	bg_color: Unset,
-	font_color: Unset,
+	).map(|key_vals| key_vals.fold(Attr.{}, add_key_val))
 }
 
 add_key_val : Attr, (Str, Str) -> Attr
