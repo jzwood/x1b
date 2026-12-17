@@ -21,16 +21,6 @@ hex_to_rgb = |str_hex| {
 	}
 }
 
-check = |received, expected| {
-	equal = received == expected
-
-	if !equal {
-		dbg { expected, received }
-	}
-
-	equal
-}
-
 expect hex_to_rgb("#fffeee") == Ok({ b: 238, g: 254, r: 255 })
 expect hex_to_rgb("#fff") == Ok({ b: 255, g: 255, r: 255 })
 expect hex_to_rgb("fff") == Ok({ b: 255, g: 255, r: 255 })
