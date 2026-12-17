@@ -30,7 +30,7 @@ parse_custom_elem = |tag|
 		.skip(parse_close(tag))
 
 parse_elem : Parser(Parser.Utf8.Bytes, Tree.Element, _)
-parse_elem = Parser.lazy(|_| Parser.one_of([Box, Italics, Underline, Bold, Strike, Cursor, Text, Button].map(parse_custom_elem)))
+parse_elem = Parser.lazy(|_| Parser.one_of(TagName.keys.map(parse_custom_elem)))
 
 parse_tree : Parser(Parser.Utf8.Bytes, Tree, _)
 parse_tree = Parser.many(parse_node).map(|nodes| Tree.(nodes))

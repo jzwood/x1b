@@ -2,6 +2,9 @@ import parser.Parser
 
 TagName := [Box, Italics, Underline, Bold, Strike, Cursor, Text, Button].{
 
+	keys : List(TagName)
+	keys = [Box, Italics, Underline, Bold, Strike, Cursor, Text, Button]
+
 	parse : TagName -> Parser(Parser.Utf8.Bytes, TagName, _)
 	parse = |tag| Parser.const(tag).skip(Parser.Utf8.string(tag.to_str()))
 
