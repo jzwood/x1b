@@ -31,6 +31,9 @@ Utils :: [].{
 			|> Str.from_utf8
 	}
 
+	is_utf8_continuation_byte : U8 -> Bool
+	is_utf8_continuation_byte = |c| c.shr_wrap(6) == 0b10
+
 	expect first_grapheme("hello") == Ok("h")
 	expect first_grapheme("") == Err(ListWasEmpty)
 	expect first_grapheme("😎") == Ok("😎")

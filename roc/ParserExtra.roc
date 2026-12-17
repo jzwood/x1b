@@ -38,4 +38,18 @@ ParserExtra :: [].{
 	trim_end = |p| Parser.const(|x| x)
 		.keep(p)
 		.skip(any_whitespace)
+
+	one_grapheme : Parser(Parser.Utf8.Bytes, Str, _)
+	one_grapheme = Parser.Utf8.any_codeunit({}).and_then(
+		|c| {
+			leading_ones = c.bitwise_not().count_leading_zero_bits()
+			if leading_ones <= 3 {
+				Parser.Utf8.codeunit_satisfies(Utils.is_utf8_continuation_byte)
+					|> ParserExtra.repeat(leading_ones - 1)
+					.map(|cs| Str.from_utf8_lossy(cs.prepend(c)))
+			} else {
+				Parser.fail(InvalidUtf8)
+			}
+		},
+	)
 }
