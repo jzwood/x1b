@@ -23,11 +23,11 @@ Utils :: [].{
 
 	first_grapheme : Str -> Try(Str, _)
 	first_grapheme = |str| {
-		codepoints = str.to_utf8()
-		codepoint = codepoints.first() ? |err| err
-		leading_ones = codepoint.bitwise_not().count_leading_zero_bits().to_u64()
+		units = str.to_utf8()
+		unit = units.first() ? |err| err
+		leading_ones = unit.bitwise_not().count_leading_zero_bits().to_u64()
 		U64.max(1, leading_ones)
-			|> codepoints.take_first()
+			|> units.take_first()
 			|> Str.from_utf8
 	}
 

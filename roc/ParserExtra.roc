@@ -41,15 +41,22 @@ ParserExtra :: [].{
 
 	one_grapheme : Parser(Parser.Utf8.Bytes, Str, _)
 	one_grapheme = Parser.Utf8.any_codeunit({}).and_then(
-		|c| {
-			leading_ones = c.bitwise_not().count_leading_zero_bits()
-			if leading_ones <= 3 {
+		|codeunit| {
+			leading_ones = codeunit.bitwise_not().count_leading_zero_bits()
+			if leading_ones <= 4 {
+				n = if (leading_ones > 1) leading_ones - 1 else 0
 				Parser.Utf8.codeunit_satisfies(Utils.is_utf8_continuation_byte)
-					|> ParserExtra.repeat(leading_ones - 1)
-					.map(|cs| Str.from_utf8_lossy(cs.prepend(c)))
+					|> repeat(n)
+					.map(|codeunits| Str.from_utf8_lossy(codeunits.append(codeunit).rev()))
 			} else {
 				Parser.fail(InvalidUtf8)
 			}
 		},
+	)
+
+	parse_bool : Parser(Parser.Utf8.Bytes, Bool, _)
+	parse_bool = Parser.alt(
+		Parser.const(True).skip(Parser.Utf8.string("true")),
+		Parser.const(False).skip(Parser.Utf8.string("false")),
 	)
 }

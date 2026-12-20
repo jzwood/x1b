@@ -20,7 +20,7 @@ Rgb := { r : U8, g : U8, b : U8 }.{
 }
 
 is_hex : U8 -> Bool
-is_hex = |codepoint| Utils.is_between('0', codepoint, '9') or Utils.is_between('A', codepoint, 'F') or Utils.is_between('a', codepoint, 'f')
+is_hex = |codeunit| Utils.is_between('0', codeunit, '9') or Utils.is_between('A', codeunit, 'F') or Utils.is_between('a', codeunit, 'f')
 
 expect is_hex('A') == True
 expect is_hex('4') == True
