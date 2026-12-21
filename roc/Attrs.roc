@@ -1,16 +1,15 @@
 import parser.Parser
-import parser.Parser.Utf8 exposing [Bytes, codeunit, string]
+import parser.Parser.Utf8 exposing [Bytes, codeunit, string, digits]
 import ParserExtra
 import Utils
 import Rgb
 import Dbg
-
-Border : [Thin, Solid, Double, Shaded, Transparent, Char(Str)]
+import Border
 
 Flow : [Wrap, Column]
 
 Attrs := List(Attr).{
-	Attr := [Id(Str), Border(Border), Flow(Flow), Popup(Bool), BorderColor(Rgb), BgColor(Rgb), FontColor(Rgb)]
+	Attr := [Id(Str), Border(Border), Flow(Flow), Popup(Bool), BorderColor(Rgb), BgColor(Rgb), FontColor(Rgb), MaxWidth(U64), MaxHeight(U64)]
 	is_eq : _
 
 	parse : Parser(Bytes, Attrs, _)
@@ -22,6 +21,8 @@ Attrs := List(Attr).{
 		parse_attr("border-color", Rgb.from_hex.map(|rgb| BorderColor(rgb))),
 		parse_attr("bg-color", Rgb.from_hex.map(|rgb| BgColor(rgb))),
 		parse_attr("font-color", Rgb.from_hex.map(|rgb| FontColor(rgb))),
+		parse_attr("max-width", digits({}).map(|num| MaxWidth(num))),
+		parse_attr("max-height", digits({}).map(|num| MaxHeight(num)))
 	]).many().map(|attrs| Attrs.(attrs))
 
 	expect Dbg.check(parse.parse_str(" id=\"hello\""), Ok(Attrs.([Id("hello")])))
