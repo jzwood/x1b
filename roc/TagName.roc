@@ -20,16 +20,3 @@ TagName := [Box, Italics, Underline, Bold, Strike, Cursor, Text, Button].{
     Button => "button"
   }
 }
-
-# from_str : Str -> Try(TagName, Str)
-# from_str = |name| match name {
-# "box" => Ok(Box)
-# "i" => Ok(Italics)
-# "u" => Ok(Underline)
-# "b" => Ok(Bold)
-# "s" => Ok(Strike)
-# "cursor" => Ok(Cursor)
-# "text" => Ok(Text)
-# "button" => Ok(Button)
-# _ => Err("invalid tag ${name}")
-# }
