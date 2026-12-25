@@ -70,7 +70,7 @@ parse_border = Parser.one_of([
 	Parser.const(Double).skip(string("double")),
 	Parser.const(Shaded).skip(string("shaded")),
 	Parser.const(Transparent).skip(string("transparent")),
-	Parser.const(|c| Char(c)).keep(Utf8Extra.one_grapheme),
+	Parser.const(|c| Char(c)).keep(Utf8Extra.one_grapheme_cluster),
 ])
 
 expect Dbg.check(parse_border.parse_str("thin"), Ok(Thin))
