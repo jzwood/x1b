@@ -1,19 +1,30 @@
 import parser.Parser
-import parser.Parser.Utf8 exposing [Bytes, codeunit, codeunit_satisfies, string, utf8]
+import parser.Parser.Utf8 exposing [Bytes, any_codeunit, codeunit, codeunit_satisfies, string, utf8]
 import ParserExtra
 import Dbg
 
 Utf8Extra :: [].{
-	length : Parser(Bytes, U64, _)
-	length = one_grapheme.sep_by(grapheme_joiner).ignore().many().map(List.len)
-	expect Dbg.check(length.parse_str("éèêëēẽ"), Ok(6))
-	expect Dbg.check(length.parse_str("🥕🥔🍅"), Ok(3))
-	expect Dbg.check(length.parse_str("hello world"), Ok(11))
+	length : Str -> U64
+	length = |str| one_grapheme.sep_by(grapheme_joiner).ignore().many().map(List.len).parse_str(str).ok_or(0)
+	expect Dbg.check(length(""), 0)
+	expect Dbg.check(length("🧑‍🧑‍🧒‍🧒"), 1)
+	expect Dbg.check(length("éèêëēẽ"), 6)
+	expect Dbg.check(length("🥕🥔🍅"), 3)
+	expect Dbg.check(length("hello world"), 11)
+
+	to_graphemes : Str -> List(Str)
+	to_graphemes = |str| one_grapheme_cluster.many().parse_str(str).ok_or([])
+
+	expect Dbg.check(to_graphemes("zöe"), ["z", "ö", "e"])
+	expect Dbg.check(to_graphemes("🫰🫰"), ["🫰", "🫰"])
+	expect Dbg.check(to_graphemes("🧑‍🧑‍🧒‍🧒🧑‍🧑‍🧒‍🧒"), ["🧑‍🧑‍🧒‍🧒", "🧑‍🧑‍🧒‍🧒"])
+	#expect Dbg.check(to_graphemes("🧑🏼‍❤️‍🧑🏾"), ["🧑🏼‍❤️‍🧑🏾"]) # fails: I'm not factoring in the skin tone unicode modifier. All Emoji_Modifier_Base in https://unicode.org/Public/emoji/3.0/emoji-data.txt are merged with following skin tone modifier graphemes.
 
 	one_grapheme_cluster : Parser(Bytes, Str, _)
 	one_grapheme_cluster = one_grapheme.sep_by_one_or_more(grapheme_joiner).map(|graphemes| Str.join_with(graphemes, str_zero_width_joiner))
 
 	expect Dbg.check(one_grapheme_cluster.parse_str("X"), Ok("X"))
+	expect Dbg.check(one_grapheme_cluster.parse_str("🧑‍🧑‍🧒‍🧒"), Ok("🧑‍🧑‍🧒‍🧒"))
 	expect Dbg.check(one_grapheme_cluster.one_or_more().parse_str("hello"), Ok(["h", "e", "l", "l", "o"]))
 	expect Dbg.check(one_grapheme_cluster.parse_str("😎"), Ok("😎"))
 	expect Dbg.check(one_grapheme_cluster.one_or_more().parse_str("🥕🥔🍅"), Ok(["🥕", "🥔", "🍅"]))
@@ -34,7 +45,7 @@ str_zero_width_joiner : Str
 str_zero_width_joiner = Str.from_utf8_lossy(u8_zero_width_joiner)
 
 one_grapheme : Parser(Bytes, Str, _)
-one_grapheme = Parser.Utf8.any_codeunit({}).and_then(
+one_grapheme = any_codeunit({}).and_then(
 	|codeunit| {
 		leading_ones = codeunit.bitwise_not().count_leading_zero_bits()
 		if [0, 2, 3, 4].contains(leading_ones) {
@@ -49,3 +60,4 @@ one_grapheme = Parser.Utf8.any_codeunit({}).and_then(
 )
 
 expect one_grapheme.parse_str("").is_err()
+expect Dbg.check(one_grapheme.parse_str("X"), Ok("X"))

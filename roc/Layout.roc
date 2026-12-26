@@ -1,4 +1,5 @@
 import Attrs
+import Utf8Extra
 
 Layout := [].{
 
@@ -9,14 +10,15 @@ Layout := [].{
 render_text : Str, U64, Attrs -> Block
 render_text = |text, max_width, attrs| {
 	lines = text.split_on("\n")
-	width = lines.map(|line| line.length())
+	width = max_width.max(lines.map(|line| Utf8Extra.length(line)).max() ? |_| 0)
+  content = lines.join_map(|line| line.chunks_of(width)).map(|line| pad_end(width))
 
 }
 #Block.({ attrs, width: max_width, height: 0, content: [] })
 
 
-  const lines = text.split("\n");
-  const width = Math.min(maxWidth, maxBy(lines, (line) => line.length));
+  #const lines = text.split("\n");
+  #const width = Math.min(maxWidth, maxBy(lines, (line) => line.length));
   const content = lines.flatMap((line) => chunkEvery(line, width))
     .map((line) => Array.from(line.padEnd(width)).map(charToCell(attrs)));
 
