@@ -18,7 +18,7 @@ Utf8Extra :: [].{
 	expect Dbg.check(to_graphemes("zöe"), ["z", "ö", "e"])
 	expect Dbg.check(to_graphemes("🫰🫰"), ["🫰", "🫰"])
 	expect Dbg.check(to_graphemes("🧑‍🧑‍🧒‍🧒🧑‍🧑‍🧒‍🧒"), ["🧑‍🧑‍🧒‍🧒", "🧑‍🧑‍🧒‍🧒"])
-	#expect Dbg.check(to_graphemes("🧑🏼‍❤️‍🧑🏾"), ["🧑🏼‍❤️‍🧑🏾"]) # fails: I'm not factoring in the skin tone unicode modifier. All Emoji_Modifier_Base in https://unicode.org/Public/emoji/3.0/emoji-data.txt are merged with following skin tone modifier graphemes.
+	# expect Dbg.check(to_graphemes("🧑🏼‍❤️‍🧑🏾"), ["🧑🏼‍❤️‍🧑🏾"]) # fails: I'm not factoring in the skin tone unicode modifier. All Emoji_Modifier_Base in https://unicode.org/Public/emoji/3.0/emoji-data.txt are merged with following skin tone modifier graphemes.
 
 	one_grapheme_cluster : Parser(Bytes, Str, _)
 	one_grapheme_cluster = one_grapheme.sep_by_one_or_more(grapheme_joiner).map(|graphemes| Str.join_with(graphemes, str_zero_width_joiner))
