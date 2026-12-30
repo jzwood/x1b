@@ -13,6 +13,9 @@ Attrs := List(Attr).{
 	Attr := [Id(Str), Border(Border), Flow(Flow), Popup(Bool), BorderColor(Rgb), BgColor(Rgb), FontColor(Rgb), MaxWidth(U64), MaxHeight(U64)]
 	is_eq : _
 
+	as_list : Attrs -> List(Attr)
+	as_list = |Attrs.(attrs)| attrs
+
 	parse : Parser(Bytes, Attrs, _)
 	parse = Parser.one_of([
 		parse_attr("id", parse_id.map(|id| Id(id))),

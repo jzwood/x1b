@@ -1,5 +1,6 @@
 import Attrs
 import Utf8Extra
+import Tree
 
 Layout := [].{
 
@@ -15,13 +16,13 @@ pad_end = |list, width, elem| {
 
 ## render_text reformats
 ##
-## |123456789\nABCDEFG|
+## "123456789\nABCDEFG"
 ##
 ## into
 ##
 ## |1234|
 ## |5678|
-## |9   |
+## |9		|
 ## |ABCD|
 ## |EFG |
 render_text : Str, U64, Attrs -> Block
@@ -39,23 +40,84 @@ render_text = |text, max_width, attrs| {
 
 # render_element
 
-# render_block_row
-# render_block_column
+render_element : Tree.Element, U64, Attrs -> Block
+render_element = |elem, max_width, parent_attrs| {
+	# attrs = elem.attrs
+	Block.({ attrs: parent_attrs, width: 0, height: 0, content: [] })
+}
+
+# function renderElement(
+# elem: Element,
+# maxWidth: number,
+# parentAttrs: Attributes,
+# ): Block {
+# const isCursor = elem.tag === TagName.Cursor;
+# const attrs = clone(elem.attrs);
+
+# attrs.id = isCursor ? TagName.Cursor : attrs.id || parentAttrs.id;
+# const toCell = charToCell(attrs);
+# const borderKey = elem.attrs.border;
+# const border = borderKey ? BORDER_MAP[borderKey] : null;
+# const indent = border ? 2 : 0;
+
+# attrs["bg-color"] ||= parentAttrs["bg-color"];
+# attrs["font-color"] ||= parentAttrs["font-color"];
+
+# const padding = 2;
+# const minWidth = 1 + (border ? padding : 0)
+
+# const block = renderML(elem.children, Math.max(minWidth, maxWidth - indent), attrs);
+# let content = block.content.map((line) => padLine(line, block.width, attrs));
+
+# if (border && !isCursor) {
+# const north: Cell[] = endJoin(
+# border.NW,
+# range(block.width, border.N),
+# border.NE,
+# ).map(toCell);
+
+# const south: Cell[] = endJoin(
+# border.SW,
+# range(block.width, border.S),
+# border.SE,
+# ).map(toCell);
+
+# content = endJoin(
+# north,
+# content.map((line) =>
+# endJoin({ char: border.W, id: attrs.id, bg: attrs["bg-color"] }, line, {
+# char: border.E,
+# id: attrs.id,
+# bg: attrs["bg-color"],
+# })
+# ),
+# south,
+# );
+
+# block.width += padding;
+# block.height += padding;
+# }
+
+# block.content = content;
+
+# return block;
+# }
 
 ## render_block_row reformats
 ##
 ## |12| |56| |7|
-## |34|      |8|
-##           |9|
+## |34|			 |8|
+##					 |9|
 ##
 ## into
 ##
 ## |12567|
-## |34  8|
-## |    9|
+## |34	8|
+## |		9|
 render_block_row : List(Block), Attrs -> Block
 render_block_row = |blocks, attrs| {
 	height = blocks.map(|block| block.height).max() ?? 0
+	width = blocks.map(|block| block.width).sum()
 	content = (0..<height).iter().map(
 		|h|
 			blocks.join_map(
@@ -64,30 +126,70 @@ render_block_row = |blocks, attrs| {
 						|> Try.catch(|_err| pad_end([], block.width, Cell.({ attrs: block.attrs, char: " " })), |row| row),
 			),
 	).collect()
-	width = blocks.map(|block| block.width).sum()
 
 	Block.({ attrs, width, height, content })
 }
 
-# function renderBlockRow(blocks: Block[], attrs: Attributes): Block {
-# const height: number = maxBy(blocks, (block) => block.height);
-# const width: number = sumBy(blocks, (block) => block.width);
-# const content = range(height).map((_, h) =>
-# blocks.flatMap(({ width, height, content, attrs }) =>
-# h >= height ? padLine([], width, attrs) : content[h]
-# )
-# );
+render_block_column : List(Block), Attrs -> Block
+render_block_column = |blocks, attrs| {
+	height = blocks.map(|block| block.height).sum()
+	width = blocks.map(|block| block.width).max() ?? 0
+	content = blocks.join_map(|block| block.content)
 
-# return { attrs, height, width, content };
-# }
-
-# function renderBlockColumn(blocks: Block[], attrs: Attributes): Block {
-# const height: number = sumBy(blocks, (block) => block.height);
-# const width: number = maxBy(blocks, (block) => block.width);
-# const content = blocks.flatMap(({ content }) => content);
-# return { attrs, height, width, content };
-# }
+	Block.({ attrs, width, height, content })
+}
 
 # render_tree
+
+render_tree : Tree, U64, Attrs -> Block
+render_tree = |tree, max_width, attrs| {
+	layout = tree.as_list().fold(
+		{ x_offset: 0, row: [], blocks: [] },
+		|acc, node| {
+			{ x_offset, row, blocks } = acc
+			block = match node {
+				Text(text) => render_text(text, max_width, attrs)
+				Elem(elem) => render_element(elem, max_width, attrs)
+			}
+
+			if block.width > (max_width - x_offset) {
+				{ x_offset: block.width, row: [block], blocks: blocks.append(row) }
+			} else {
+				{ x_offset: x_offset + block.width, row: row.append(block), blocks }
+			}
+		},
+	)
+
+	layout.blocks.append(layout.row)
+		.map(|block_row| render_block_row(block_row, attrs))
+		|> render_block_column(attrs)
+}
+
+# export function renderML(
+# ast: TML,
+# maxWidth: number,
+# attrs: Attributes,
+# ): Block {
+# const blocks: Block[][] = [[]];
+# const layout = ast.reduce(({ x, r, blocks }, node: Node) => {
+# const block: Block = typeof node === "string"
+# ? renderText(node, maxWidth, attrs)
+# : renderElement(node, maxWidth, attrs);
+# if (block.width > (maxWidth - x)) {
+# blocks.push([block]);
+# return { x: block.width, r: r + 1, blocks };
+# } else {
+# blocks[r].push(block);
+# return { x: x + block.width, r, blocks };
+# }
+# }, { x: 0, r: 0, blocks });
+# if (blocks[0].length === 0) blocks.shift();
+
+# return renderBlockColumn(
+# layout.blocks.map((block) => renderBlockRow(block, attrs)),
+# attrs,
+# );
+# }
+
 # render_screen
 # screen_to_frame

@@ -9,6 +9,9 @@ Tree := List(Tree.Node).{
 	Element := { tag : TagName, attrs : Attrs, children : Tree }
 	Node := [Text(Str), Elem(Element)]
 
+	as_list : Tree -> List(Node)
+	as_list = |Tree.(attrs)| attrs
+
 	parse = parse_tree
 }
 
