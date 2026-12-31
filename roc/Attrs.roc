@@ -1,8 +1,8 @@
 import parser.Parser
-import parser.Parser.Utf8 exposing [Bytes, codeunit, string, digits]
+import parser.Parser.Utf8 exposing [Bytes, codeunit, digits, string]
 import ParserExtra
 import Utf8Extra
-import Utils
+import Utils exposing [cross]
 import Rgb
 import Dbg
 import Border
@@ -10,11 +10,62 @@ import Border
 Flow : [Wrap, Column]
 
 Attrs := List(Attr).{
-	Attr := [Id(Str), Border(Border), Flow(Flow), Popup(Bool), BorderColor(Rgb), BgColor(Rgb), FontColor(Rgb), MaxWidth(U64), MaxHeight(U64)]
+	Attr := [
+		Id(Str),
+		Border(Border),
+		Flow(Flow),
+		Popup(Bool),
+		BorderColor(Rgb),
+		BgColor(Rgb),
+		FontColor(Rgb),
+		MaxWidth(U64),
+		MaxHeight(U64),
+		Cursor(Bool),
+	]
 	is_eq : _
 
 	as_list : Attrs -> List(Attr)
 	as_list = |Attrs.(attrs)| attrs
+
+	# TODO rewrite to have nested match -- that way we get exhaustive checking
+	tag_eq : Attr, Attr -> Bool
+	tag_eq = |a1, a2| match (a1, a2) {
+		(Id(_), Id(_)) => True
+		(Border(_), Border(_)) => True
+		(Flow(_), Flow(_)) => True
+		(Popup(_), Popup(_)) => True
+		(BorderColor(_), BorderColor(_)) => True
+		(BgColor(_), BgColor(_)) => True
+		(FontColor(_), FontColor(_)) => True
+		(MaxWidth(_), MaxWidth(_)) => True
+		(MaxHeight(_), MaxHeight(_)) => True
+		(Cursor(_), Cursor(_)) => True
+		_ => False
+	}
+
+	inheritable : Attr -> Bool
+	inheritable = |attr| match attr {
+		Id(_) => True
+		Border(_) => True
+		BorderColor(_) => True
+		BgColor(_) => True
+		FontColor(_) => True
+		_ => False
+	}
+
+	inherit : Attrs, Attrs -> Attrs
+	inherit = |Attrs.(parent_attrs), Attrs.(child_attrs)|
+		Attrs.(
+			parent_attrs
+				.keep_if(inheritable)
+				.fold(
+					child_attrs,
+					|acc_attrs, parent_attr| {
+						child_has_attr = acc_attrs.any(|child_attr| tag_eq(child_attr, parent_attr))
+						if (child_has_attr) acc_attrs else acc_attrs.append(parent_attr)
+					},
+				),
+		)
 
 	parse : Parser(Bytes, Attrs, _)
 	parse = Parser.one_of([
@@ -26,7 +77,7 @@ Attrs := List(Attr).{
 		parse_attr("bg-color", Rgb.from_hex.map(|rgb| BgColor(rgb))),
 		parse_attr("font-color", Rgb.from_hex.map(|rgb| FontColor(rgb))),
 		parse_attr("max-width", digits({}).map(|num| MaxWidth(num))),
-		parse_attr("max-height", digits({}).map(|num| MaxHeight(num)))
+		parse_attr("max-height", digits({}).map(|num| MaxHeight(num))),
 	]).many().map(|attrs| Attrs.(attrs))
 
 	expect Dbg.check(parse.parse_str(" id=\"hello\""), Ok(Attrs.([Id("hello")])))
@@ -35,8 +86,8 @@ Attrs := List(Attr).{
 		Ok(Attrs.([Border(Solid), Flow(Column), Popup(True)])),
 	)
 	expect Dbg.check(
-		parse.parse_str(" font-color=\"000\"     border=\"🙂\""),
-		Ok(Attrs.([FontColor(Rgb.{r: 0, g: 0, b: 0}), Border(Char("🙂"))])),
+		parse.parse_str(" font-color=\"000\"		 border=\"🙂\""),
+		Ok(Attrs.([FontColor(Rgb.{ r: 0, g: 0, b: 0 }), Border(Char("🙂"))])),
 	)
 }
 

@@ -165,31 +165,5 @@ render_tree = |tree, max_width, attrs| {
 		|> render_block_column(attrs)
 }
 
-# export function renderML(
-# ast: TML,
-# maxWidth: number,
-# attrs: Attributes,
-# ): Block {
-# const blocks: Block[][] = [[]];
-# const layout = ast.reduce(({ x, r, blocks }, node: Node) => {
-# const block: Block = typeof node === "string"
-# ? renderText(node, maxWidth, attrs)
-# : renderElement(node, maxWidth, attrs);
-# if (block.width > (maxWidth - x)) {
-# blocks.push([block]);
-# return { x: block.width, r: r + 1, blocks };
-# } else {
-# blocks[r].push(block);
-# return { x: x + block.width, r, blocks };
-# }
-# }, { x: 0, r: 0, blocks });
-# if (blocks[0].length === 0) blocks.shift();
-
-# return renderBlockColumn(
-# layout.blocks.map((block) => renderBlockRow(block, attrs)),
-# attrs,
-# );
-# }
-
 # render_screen
 # screen_to_frame
